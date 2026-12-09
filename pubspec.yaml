@@ -1,0 +1,21 @@
+name: arabic_guard
+description: >-
+  Fails your tests when an Arabic matching literal carries a character your
+  normaliser would fold, so a folded input can never match it as written.
+version: 0.1.0
+repository: https://github.com/Ghon4/arabic_guard
+topics:
+  - arabic
+  - text
+  - testing
+  - i18n
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  matcher: ^0.12.16
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
