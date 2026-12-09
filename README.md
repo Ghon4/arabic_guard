@@ -71,6 +71,19 @@ import 'package:arabic_guard/testing.dart';
 expect(phrases, allLiteralsFoldStable());
 ```
 
+## Your own normaliser
+
+The rules above are what my bot did. Yours may do more, and the guard is only worth what it checks against, so wrap your own function and it is checked against the real thing:
+
+```dart
+final report = audit(
+  phrases,
+  fold: CustomFold(normalizeForMatch, name: 'app normaliser'),
+);
+```
+
+Findings still name the literal, the index, the character and what it becomes. The guard folds each character on its own to find what changes; when your function only changes text across several characters, it folds the whole literal and points at the first place the result differs.
+
 ## What a failure looks like
 
 Real output from `example/main.dart`, which declares literals the way they get written: typed by hand, on a phone:
@@ -106,14 +119,18 @@ The audit also reports two literals that fold to the same key, because once the 
 | `alef` | `أ إ آ ٱ` become `ا` |
 | `ya` | `ى` becomes `ي` |
 | `taMarbuta` | `ة` becomes `ه` |
+| `zeroWidth` | ZWNJ, ZWJ, the zero-width space, the bidi marks and the byte-order mark are removed |
+| `persian` | `ک` becomes `ك`, `ی` becomes `ي`, `ە` becomes `ه` |
+| `hamza` | `ؤ` becomes `و`, `ئ` becomes `ي`, and a standalone `ء` is removed |
+| `lamAlef` | the lam-alef ligatures `ﻻ ﻷ ﻹ ﻵ` are written out as `لا` |
 
-`Fold.strict` applies all of them except `taMarbuta`. `Fold.loose` applies that one too, and is the fold the ordering bot shipped with. `Fold.digitsOnly` folds the two digit sets and nothing else. `Fold(rules)` takes any set you want.
+`Fold.strict` is the first five rules. `Fold.loose` adds `taMarbuta`, and is the fold the ordering bot shipped with. `Fold.all` adds the last four. `Fold.digitsOnly` folds the two digit sets and nothing else. `Fold(rules)` takes any set you want, so a list matched with a narrow fold is checked with that same narrow fold.
 
 A fold is idempotent: folding a folded string changes nothing. That is what makes the check a one-line comparison.
 
 ## What it does not do
 
-- It does not fold Persian `ک` and `ی`, Latin accents, or zero-width joiners, and it does not strip bidi marks. If your normaliser does more than the rules above, the guard is only as complete as the fold you hand it.
+- It does not fold Latin accents or ligatures, and it does not transliterate. Ten rules is not every normaliser; if yours does more, wrap it in a `CustomFold` and the guard checks against that instead.
 - It is not a search package. It does not give you match offsets back into the original text and it does not do fuzzy matching. [`arabic_text_search`](https://pub.dev/packages/arabic_text_search) and [`nass`](https://pub.dev/packages/nass) do that well.
 - It does not read your files. You declare the literals, which is what keeps the failure message short enough to act on.
 

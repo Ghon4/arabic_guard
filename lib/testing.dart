@@ -21,17 +21,17 @@ import 'package:matcher/matcher.dart';
 import 'arabic_guard.dart';
 
 /// Matches a [MatchingLiteral], or an iterable of them, whose literals all
-/// survive [fold] unchanged.
-Matcher allLiteralsFoldStable({Fold fold = Fold.strict}) =>
+/// survive [fold] unchanged. [fold] can be a [Fold] or a [CustomFold].
+Matcher allLiteralsFoldStable({Folding fold = Fold.strict}) =>
     _FoldStableMatcher(fold);
 
 /// Matches a single [String] that survives [fold] unchanged.
-Matcher foldStable({Fold fold = Fold.strict}) => _FoldStableMatcher(fold);
+Matcher foldStable({Folding fold = Fold.strict}) => _FoldStableMatcher(fold);
 
 class _FoldStableMatcher extends Matcher {
   _FoldStableMatcher(this.fold);
 
-  final Fold fold;
+  final Folding fold;
 
   @override
   bool matches(Object? item, Map<Object?, Object?> matchState) {

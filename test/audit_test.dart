@@ -15,7 +15,7 @@ void main() {
     expect(
       report.describe(),
       'All 2 literals survive '
-      'digits, tatweel, harakat, alef forms, alef maqsura folding.',
+      'digits, tatweel, harakat, alef, alef maqsura folding.',
     );
   });
 
@@ -32,7 +32,7 @@ void main() {
     expect(issue.index, 4);
     expect(
       issue.message,
-      'customer-name ("فاطمة"): "ة" at index 4 becomes "ه" under taMarbuta '
+      'customer-name ("فاطمة"): "ة" at index 4 becomes "ه" under teh marbuta '
       'folding, so a folded input can never match this literal as written.',
     );
   });

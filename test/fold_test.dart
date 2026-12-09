@@ -88,7 +88,8 @@ void main() {
         Fold.none,
         Fold.digitsOnly,
         Fold.strict,
-        Fold.loose
+        Fold.loose,
+        Fold.all,
       ]) {
         final once = fold.fold(sample);
         expect(fold.fold(once), once, reason: 'fold $fold on "$sample"');
@@ -106,7 +107,7 @@ void main() {
 
   test('description names the rules', () {
     expect(Fold.strict.description,
-        'digits, tatweel, harakat, alef forms, alef maqsura');
+        'digits, tatweel, harakat, alef, alef maqsura');
     expect(Fold.loose.description, contains('teh marbuta'));
     expect(Fold.none.description, 'no folding');
   });
