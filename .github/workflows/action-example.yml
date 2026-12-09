@@ -1,0 +1,21 @@
+name: action example
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the published action against this repo
+        uses: Ghon4/arabic_guard@v0.2.0
+        with:
+          paths: example/action

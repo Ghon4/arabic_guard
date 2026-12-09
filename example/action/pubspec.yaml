@@ -1,0 +1,10 @@
+name: action_example
+description: A package whose matching literals survive the fold, used by the action example workflow.
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  arabic_guard:
+    path: ../..
