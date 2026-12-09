@@ -13,7 +13,18 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
-      - run: dart pub get
-      - run: dart format --output=none --set-exit-if-changed .
-      - run: dart analyze --fatal-infos
-      - run: dart test
+
+      - name: arabic_guard
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed lib bin test example
+          dart analyze --fatal-infos
+          dart test
+
+      - name: arabic_guard_lint
+        working-directory: packages/arabic_guard_lint
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed lib test
+          dart analyze --fatal-infos
+          dart test

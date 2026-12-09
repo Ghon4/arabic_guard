@@ -1,0 +1,66 @@
+name: arabic_guard
+description: >-
+  Checks every matching literal against the fold it will be compared under, and
+  fails the job when one of them can never match.
+
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  paths:
+    description: Paths to check, separated by spaces.
+    required: false
+    default: .
+  fold:
+    description: >-
+      Fold to check against: none, digits, strict, loose or all. Leave empty to
+      use arabic_guard.yaml, or strict when there is none.
+    required: false
+    default: ''
+  sarif-file:
+    description: Where to write the SARIF report.
+    required: false
+    default: arabic-guard.sarif
+  upload:
+    description: Upload the report to code scanning. Needs security-events write.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Dart
+      uses: dart-lang/setup-dart@v1
+
+    - name: Install arabic_guard
+      shell: bash
+      run: dart pub global activate arabic_guard
+
+    - name: Check matching literals
+      id: guard
+      shell: bash
+      continue-on-error: true
+      env:
+        GUARD_PATHS: ${{ inputs.paths }}
+        GUARD_FOLD: ${{ inputs.fold }}
+      run: |
+        args=()
+        if [ -n "$GUARD_FOLD" ]; then args+=(--fold "$GUARD_FOLD"); fi
+        # shellcheck disable=SC2086
+        dart pub global run arabic_guard:arabic_guard $GUARD_PATHS \
+          "${args[@]}" --format sarif --output "${{ inputs.sarif-file }}"
+
+    - name: Upload SARIF
+      if: ${{ inputs.upload == 'true' && hashFiles(inputs.sarif-file) != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: arabic_guard
+
+    - name: Fail when a literal cannot match
+      if: ${{ steps.guard.outcome == 'failure' }}
+      shell: bash
+      run: |
+        echo "arabic_guard found matching literals that the fold changes."
+        exit 1

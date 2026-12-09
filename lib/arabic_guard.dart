@@ -26,6 +26,7 @@
 /// applies; the guard is only as honest as the fold you hand it.
 library;
 
+export 'src/char_names.dart' show describeCharacter, nameOfCodePoint;
 export 'src/fold.dart';
 export 'src/literal.dart';
 export 'src/report.dart';

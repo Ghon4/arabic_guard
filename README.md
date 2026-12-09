@@ -137,3 +137,122 @@ A fold is idempotent: folding a folded string changes nothing. That is what make
 ## Licence
 
 MIT, see `LICENSE`.
+
+## Check a package from the command line
+
+`dart run arabic_guard` walks a package, finds every literal the guard would
+check, and fails when one of them cannot survive the fold.
+
+```sh
+dart pub add dev:arabic_guard
+dart run arabic_guard .
+```
+
+```
+lib/phrases.dart:6:19: "والـباقي؟" carries "ـ" (U+0640 TATWEEL) which is removed
+by tatweel folding, so a folded input can never match it as written.
+1 findings under digits, tatweel, harakat, alef, alef maqsura folding.
+```
+
+Exit codes: `0` when every literal survives, `1` when one does not, `2` when the
+arguments or the configuration cannot be read.
+
+```
+--fold <name>      none, digits, strict, loose or all
+--config <file>    read the fold from this file
+--format <name>    text (default), sarif, or json
+--output <file>    write the report to a file
+--exclude <name>   skip a directory with this name
+```
+
+The command reads `arabic_guard.yaml` at the package root when it exists, and
+checks against `strict` when it does not. It reads the source itself, so it
+needs nothing but Dart.
+
+## In CI, with SARIF in code scanning
+
+`.github/workflows/guard.yml`:
+
+```yaml
+name: arabic_guard
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Ghon4/arabic_guard@v0.2.0
+        with:
+          paths: .
+```
+
+The action runs the check, writes `arabic-guard.sarif`, uploads it, and fails
+the job when a literal cannot match. Pass `upload: false` to keep the report to
+yourself, or `fold: loose` to check against a different fold.
+
+Any CI can run the command directly instead:
+
+```sh
+dart run arabic_guard . --format sarif --output arabic-guard.sarif
+```
+
+## In the editor
+
+`arabic_guard_lint` reports the same problem as you type and offers a quick fix
+that rewrites the literal in its folded form. It is a separate package because
+it needs the Dart analyzer; see
+[arabic_guard_lint](https://pub.dev/packages/arabic_guard_lint).
+
+```yaml
+# analysis_options.yaml
+plugins:
+  arabic_guard_lint: ^0.1.0
+```
+
+`dart fix --apply` does not apply plugin fixes in Dart 3.14, so bulk rewriting
+from the command line is not available. The quick fix is the editor path.
+
+## The fold your normaliser already applies
+
+The guard only knows what the fold tells it. `adapters.dart` builds a fold from
+the normaliser you already run, so the guard and your matching code cannot
+drift apart:
+
+```dart
+import 'package:arabic_guard/adapters.dart';
+import 'package:arabic_text_search/arabic_text_search.dart';
+
+const normalizer = ArabicNormalizer();
+final fold = arabicTextSearchFold(normalizer.normalize);
+
+audit(phrases, fold: fold);
+```
+
+- `arabicTextSearchFold` for `package:arabic_text_search`
+- `nassFold` for `package:nass`, for example `nassFold((text) => normalize(text, level: Level.loose))`
+- `dartArabicFold` for `package:dartarabic`, which ships steps rather than one normaliser, so pass the pipeline you run
+- `foldingFrom` for anything else: `foldingFrom(myNormaliser, name: 'my normaliser')`
+
+None of those packages is a dependency of this one. You pass the function, and
+the guard calls it.
+
+## Configure the fold once
+
+`arabic_guard.yaml` at the package root, read by the command line and by the
+lint:
+
+```yaml
+fold: loose
+```
+
+```yaml
+rules:
+  - digits
+  - tatweel
+```
+
+Presets are `none`, `digits`, `strict`, `loose` and `all`. The default is
+`strict`.

@@ -1,0 +1,5 @@
+# Local development only. Not published, so consumers resolve arabic_guard
+# from pub.dev.
+dependency_overrides:
+  arabic_guard:
+    path: ../..
