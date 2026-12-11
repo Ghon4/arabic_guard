@@ -2,6 +2,7 @@
 ///
 /// ```sh
 /// dart run arabic_guard . --format text
+/// dart run arabic_guard . --fix
 /// dart run arabic_guard . --format sarif --output arabic-guard.sarif
 /// ```
 library;
@@ -11,7 +12,7 @@ import 'dart:io';
 
 import 'package:arabic_guard/check.dart';
 
-const String _version = '0.2.0';
+const String _version = '0.3.0';
 
 const Set<String> _skippedDirectories = <String>{
   '.dart_tool',
@@ -33,11 +34,14 @@ Options:
   --format <name>    text (default), sarif, or json.
   --output <file>    Write the report to this file instead of stdout.
   --exclude <name>   Skip a directory with this name. Repeatable.
+  --fix              Rewrite each literal the fold changes in its folded form,
+                     in the file, and report what changed. Text output only.
   -h, --help         Show this message.
   --version          Show the version.
 
 Exits 0 when every literal survives the fold, 1 when one does not, and 2 when
-the arguments or the configuration cannot be read.
+the arguments or the configuration cannot be read. With --fix the exit code
+describes the package after the rewrite: 0 when nothing is left to change.
 ''';
 
 Future<void> main(List<String> arguments) async {
@@ -45,6 +49,7 @@ Future<void> main(List<String> arguments) async {
   String? foldName;
   String? configPath;
   var format = 'text';
+  var fix = false;
   String? outputPath;
   final excluded = <String>{};
 
@@ -76,6 +81,8 @@ Future<void> main(List<String> arguments) async {
         outputPath = next('--output');
       case '--exclude':
         excluded.add(next('--exclude'));
+      case '--fix':
+        fix = true;
       default:
         if (argument.startsWith('-')) {
           stderr.writeln('arabic_guard: unknown option $argument');
@@ -88,6 +95,16 @@ Future<void> main(List<String> arguments) async {
 
   if (format != 'text' && format != 'sarif' && format != 'json') {
     stderr.writeln('arabic_guard: unknown format $format');
+    exit(2);
+  }
+  // A SARIF or JSON report describes what the check found, and after a fix
+  // there is nothing left to describe. Refuse rather than write a report that
+  // says nothing about the files the run just changed.
+  if (fix && format != 'text') {
+    stderr.writeln(
+      'arabic_guard: --fix rewrites the literals in place and reports as '
+      'text; drop --format $format',
+    );
     exit(2);
   }
   if (paths.isEmpty) paths = <String>['.'];
@@ -104,6 +121,8 @@ Future<void> main(List<String> arguments) async {
   }
 
   final findings = <Finding>[];
+  final fixes = <FixEdit>[];
+  final remaining = <Finding>[];
   final files = <String>[];
   for (final path in paths) {
     final entity = FileSystemEntity.typeSync(path);
@@ -117,8 +136,30 @@ Future<void> main(List<String> arguments) async {
     for (final file in candidates) {
       final source = File(file).readAsStringSync();
       files.add(file);
-      findings.addAll(checkSource(file, source, fold: fold));
+      if (!fix) {
+        findings.addAll(checkSource(file, source, fold: fold));
+        continue;
+      }
+      final fixed = fixSource(file, source, fold: fold);
+      if (!fixed.isChanged) continue;
+      File(file).writeAsStringSync(fixed.source);
+      fixes.addAll(fixed.edits);
+      // Check the file as it now sits on disk, not the string that was meant
+      // to be written, so a fix that did not land is reported as one.
+      remaining.addAll(
+        checkSource(file, File(file).readAsStringSync(), fold: fold),
+      );
     }
+  }
+
+  if (fix) {
+    final report = _fixReport(fixes, remaining, fold);
+    if (outputPath == null) {
+      stdout.writeln(report);
+    } else {
+      File(outputPath).writeAsStringSync('$report\n');
+    }
+    exit(remaining.isEmpty ? 0 : 1);
   }
 
   final report = switch (format) {
@@ -209,6 +250,39 @@ Iterable<String> _dartFilesUnder(String path, Set<String> excluded) sync* {
   files.sort();
   yield* files;
 }
+
+String _fixReport(
+  List<FixEdit> edits,
+  List<Finding> remaining,
+  Folding fold,
+) {
+  final buffer = StringBuffer();
+  for (final edit in edits) {
+    buffer.writeln(edit.message);
+  }
+  if (remaining.isNotEmpty) {
+    for (final finding in remaining) {
+      buffer.writeln(finding.message);
+    }
+    buffer.write(
+      '${remaining.length} findings left after the fix under '
+      '${fold.description} folding.',
+    );
+    return buffer.toString();
+  }
+  if (edits.isEmpty) {
+    return 'Nothing to fix: every matching literal survives '
+        '${fold.description} folding.';
+  }
+  final files = <String>{for (final edit in edits) edit.path}.length;
+  buffer.write(
+    '${edits.length} ${_count(edits.length, 'literal')} rewritten in '
+    '$files ${_count(files, 'file')} under ${fold.description} folding.',
+  );
+  return buffer.toString();
+}
+
+String _count(int count, String word) => count == 1 ? word : '${word}s';
 
 String _text(List<Finding> findings, Folding fold) {
   if (findings.isEmpty) {

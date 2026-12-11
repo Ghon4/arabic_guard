@@ -22,6 +22,7 @@ export 'src/config.dart'
         foldByName,
         foldRuleByName,
         parseFoldConfig;
+export 'src/fix.dart' show FixEdit, FixedSource, fixSource, foldedLiteralSource;
 export 'src/fold.dart' show CustomFold, Fold, FoldRule, Folding;
 export 'src/report.dart'
     show FoldCollision, FoldIssue, FoldReport, audit, auditText;

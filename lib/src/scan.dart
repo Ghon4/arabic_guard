@@ -135,7 +135,7 @@ List<Finding> checkSource(
   for (final literal in scanSource(source)) {
     final report = auditText(literal.value, fold: fold);
     if (report.issues.isEmpty) continue;
-    final place = _placeOf(source, literal.offset);
+    final place = sourcePlace(source, literal.offset);
     findings.add(
       Finding(
         path: path,
@@ -149,7 +149,8 @@ List<Finding> checkSource(
   return findings;
 }
 
-({int line, int column}) _placeOf(String source, int offset) {
+/// The line and column of [offset] in [source], both counting from 1.
+({int line, int column}) sourcePlace(String source, int offset) {
   var line = 1;
   var lineStart = 0;
   for (var i = 0; i < offset && i < source.length; i++) {
