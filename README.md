@@ -22,7 +22,7 @@ In the end I deleted the phrase lists that decided intent and moved that decisio
 
 ```yaml
 dev_dependencies:
-  arabic_guard: ^0.1.0
+  arabic_guard: ^0.3.0
   test: ^1.25.0
 ```
 
@@ -163,7 +163,30 @@ arguments or the configuration cannot be read.
 --format <name>    text (default), sarif, or json
 --output <file>    write the report to a file
 --exclude <name>   skip a directory with this name
+--fix              rewrite each flagged literal in its folded form
 ```
+
+### Fix them in bulk
+
+```sh
+dart run arabic_guard . --fix
+```
+
+```
+lib/phrases.dart:6:19: "والـباقي؟" -> "والباقي؟"
+1 literal rewritten in 1 file under digits, tatweel, harakat, alef, alef maqsura folding.
+```
+
+`--fix` writes the folded literal into the file and reports each one it changed.
+Nothing else in the file moves: the same lines, the same comments, the same
+`name:` beside the literal. Every copy of a literal is rewritten, a literal the
+fold already leaves alone is not touched, and because a fold is idempotent a
+second run has nothing to do.
+
+It reports as text only. `--fix` with `--format sarif` or `--format json` exits
+`2` instead of writing a report that cannot say what it wrote into your files.
+After a fix the exit code describes the package as it now sits on disk: `0`
+when nothing is left to change, `1` when something is.
 
 The command reads `arabic_guard.yaml` at the package root when it exists, and
 checks against `strict` when it does not. It reads the source itself, so it
@@ -212,8 +235,10 @@ plugins:
   arabic_guard_lint: ^0.1.0
 ```
 
-`dart fix --apply` does not apply plugin fixes in Dart 3.14, so bulk rewriting
-from the command line is not available. The quick fix is the editor path.
+`dart fix --apply` does not apply plugin fixes in Dart 3.14, so the quick fix is
+not reachable from `dart fix`. For a whole package, `dart run arabic_guard .
+--fix` rewrites every literal from the command line; in the editor, the quick
+fix rewrites the one under the cursor.
 
 ## The fold your normaliser already applies
 

@@ -1,3 +1,17 @@
+## 0.3.0
+
+- Adds `--fix` to the command line: every matching literal the fold changes is
+  rewritten in its folded form, in the file, and reported with its place and
+  what it says now. Every copy of a literal is rewritten, nothing else in the
+  file moves, and a second run finds nothing, because the fold is idempotent.
+- `--fix` reports as text only. `--format sarif` or `--format json` with
+  `--fix` exits 2 instead of writing a report that says nothing about the files
+  the run just changed, and after a fix the exit code describes the package as
+  it now sits on disk.
+- Adds `fixSource`, `FixedSource` and `FixEdit` to `check.dart`, so a script
+  can rewrite a string the way the command line does, and `foldedLiteralSource`
+  for the source text of a folded value.
+
 ## 0.2.0
 
 - Adds `check.dart`: a scanner that finds the guard's literals in Dart source

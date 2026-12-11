@@ -12,7 +12,7 @@ const String sarifRuleId = 'fold_literal';
 /// with the `%SRCROOT%` base id, which is what code scanning expects.
 Map<String, Object?> buildSarif(
   List<Finding> findings, {
-  String toolVersion = '0.2.0',
+  String toolVersion = '0.3.0',
   String? rootPath,
   String informationUri = 'https://github.com/Ghon4/arabic_guard',
 }) {
