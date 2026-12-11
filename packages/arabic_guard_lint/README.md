@@ -39,9 +39,10 @@ its folded form, and the finding goes away because the literal now survives the
 fold.
 
 `dart fix --apply` does not pick this up. As of Dart 3.14 the bulk command only
-applies the analyzer's own fixes, not one a plugin provides, so rewriting a
-whole package from the command line is not available. Use the quick fix in the
-editor, or rewrite the literals by hand.
+applies the analyzer's own fixes, not one a plugin provides, so the quick fix
+is not reachable from `dart fix`. For a whole package, `dart run arabic_guard .
+--fix` rewrites the literals from the command line; in the editor, the quick
+fix rewrites the one under the cursor.
 
 ## Choose the fold
 

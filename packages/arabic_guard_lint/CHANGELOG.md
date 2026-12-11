@@ -1,3 +1,9 @@
+## 0.1.1
+
+- Widens the `arabic_guard` constraint to `>=0.2.0 <0.4.0`, so a project that
+  uses the lint and the guard together resolves with either version instead of
+  being pinned to 0.2.x. No code change.
+
 ## 0.1.0
 
 - First release.

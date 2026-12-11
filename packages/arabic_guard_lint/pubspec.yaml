@@ -2,7 +2,7 @@ name: arabic_guard_lint
 description: >-
   Lints an arabic_guard matching literal that the configured fold would
   change, and offers a quick fix that rewrites it in its folded form.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/Ghon4/arabic_guard
 topics:
   - arabic
@@ -17,7 +17,7 @@ dependencies:
   analysis_server_plugin: ^0.3.26
   analyzer: ^14.7.0
   analyzer_plugin: ^0.14.20
-  arabic_guard: ^0.2.0
+  arabic_guard: ">=0.2.0 <0.4.0"
 
 dev_dependencies:
   analyzer_testing: ^0.4.5
