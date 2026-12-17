@@ -207,7 +207,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Ghon4/arabic_guard@v0.2.0
+      - uses: Ghon4/arabic_guard@arabic_guard-v0.3.0
         with:
           paths: .
 ```
